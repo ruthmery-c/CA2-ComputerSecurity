@@ -1,9 +1,14 @@
-import javax.crypto.KeyGenerator;
+import javax.crypto.*;
+import java.util.Base64;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.io.IOException;
+import java.security.NoSuchAlgorithmException;
 import java.util.InputMismatchException;
-import java.io.FileNotFoundException;
-import java.util.Locale;
+import java.security.InvalidKeyException;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.BadPaddingException;
 import java.util.Scanner;
 
 public class AES_Encryption {
@@ -14,16 +19,21 @@ public class AES_Encryption {
         do {
             try {
                 System.out.println("Please select one of the following options:");
-                System.out.println("1. Encrypt file\t2. Decrypt file\t3. Exit menu");
+                System.out.println("1. Encrypt file\t\t2. Decrypt file\t\t3. Exit menu");
                 choice = keyboard.nextInt();
                 keyboard.nextLine();
                 if (choice == 1) {
-                   String filename = requestFilename(keyboard);
-                   if(filename.equalsIgnoreCase("exit")){
-                       System.out.println("⬅ ⬅ ⬅ Returning to Main Menu");
-                       System.out.println();
-                       choice = 0;
-                   }
+                    String filename = requestFilename(keyboard);
+                    if (filename.equalsIgnoreCase("exit")) {
+                        System.out.println("⬅ ⬅ ⬅ Returning to Main Menu");
+                        System.out.println();
+                        choice = 0;
+                    } else {
+                        //System.out.println("Here's your encryption key:");
+                        System.out.println("Preparing \"" + filename + "\" for AES encryption...");
+                        System.out.println();
+                        encryptFile(filename);
+                    }
 
                 } else if (choice == 2) {
                     System.out.println("Decryption mode initiated");
@@ -38,7 +48,8 @@ public class AES_Encryption {
             } catch (IllegalArgumentException e) {//doesn't need to clean the scanner because the value has been read
                 //Menu options 1 to 5: Error handling for integers but that aren't menu options. Message created inside the menu if else statement
                 System.out.println(e.getMessage());
-            } catch (InputMismatchException e) {//needs to clean scanner because occurs before the Scanner successfully reads it asi que el valor se queda "flotandop" o voland osin salir
+            } catch (
+                    InputMismatchException e) {//needs to clean scanner because occurs before the Scanner successfully reads it asi que el valor se queda "flotandop" o voland osin salir
                 //InputMismatch is for handleng whatever that is not an integer like letters
                 System.out.println("Error occurred. Please enter a valid menu option"); //el menu principal necesito InputMismatchException y IllegalArgumentException uno para controlar cosas como letras y decimal, el otro para rechazar los int que estaban fuera de 1 y 3
                 keyboard.nextLine();
@@ -47,51 +58,90 @@ public class AES_Encryption {
         while (choice != 3);
     }
 
-    //Getting filename
+    //Getting and verifying filename
     public static String requestFilename(Scanner keyboard) {
-        String filename="";
+        String filename = "";
         boolean submenu = true;
 
         System.out.println("----Encryption mode initiated----");
-        /*// link File object with a file on disk
-                        File inputFile = new File(filename);
-                        //link Scanner object with the File
-                        Scanner input = new Scanner(inputFile);*/
-            do {
-                try {
-                    System.out.println("Please enter the file name or type EXIT to go back to main menu:");
-                    filename = keyboard.nextLine();
-                    if(filename.equalsIgnoreCase("exit")){
+        do {
+            try {
+                System.out.println("Please enter the file name or type EXIT to go back to main menu:");
+                filename = keyboard.nextLine();
+                if (filename.equalsIgnoreCase("exit")) {
+                    submenu = false;
+                } else if (filename.isBlank()) {
+                    throw new IllegalArgumentException("Filename cannot be blank ✖"); //a blank is not an erorr for JAVA so exeption is handled manually
+                } else {
+                    // link File object with a file on disk
+                    File inputFile = new File(filename);
+                    if (!inputFile.exists()) { //saying if file doesn't exist then throw exeption BUT not getting out of the loop
+                        throw new IllegalArgumentException("Sorry, this file does not exist.");
+                    } else {
+                        System.out.println("File was found!");
+                        System.out.println();
                         submenu = false;
-                    }else if(filename.isBlank()){
-                        throw new IllegalArgumentException("Filename cannot be blank ✖"); //a blank is not an erorr for JAVA so exeption is handled manually
-                    }else{
-                        // link File object with a file on disk
-                        File inputFile = new File(filename);
-                        if(!inputFile.exists()){
-                            throw new IllegalArgumentException("Sorry, this file does not exist.");
-                        }else{
-                            System.out.println("File was found!");
-                            submenu = false;
-                        }
                     }
-                }catch(IllegalArgumentException e){ //exception for blank
-                    System.out.println(e.getMessage());
                 }
-            }while(submenu);
+            } catch (IllegalArgumentException e) { //exception for blank
+                System.out.println(e.getMessage());
+            }
+        } while (submenu);
         return filename;
     }
 
+    //Encrypting file
+    public static void encryptFile(String name) {
+        try {
+            // 1. Generating random key
+            KeyGenerator generator = KeyGenerator.getInstance("AES"); //gets a key designed for AES 1.1
+            generator.init(256); //Key size of 256 bits 1.2
+            SecretKey key = generator.generateKey(); //actual random key 1.3
+            /*To display a legible key is necessary to use Base64*/
+            // 2. Convert the key into readable text using Base64
+            String encodedKey = Base64.getEncoder().encodeToString(key.getEncoded());
 
-    //public static void encryptFile(String name) {}
+            // 3. Read the original file so stores its contents in bytes
+            byte [] data = Files.readAllBytes(Path.of(name));
+            System.out.println("Bytes read: " + data.length);
+
+            // 4. Create the Cipher and initialize it for encryption
+            //Important: this step lets Java now HOW to encrypt the data (but it's not executing anything yet)
+            Cipher cipherMachine = Cipher.getInstance("AES/GCM/NoPadding"); //The class Cipher is what can actually perform the encryption
+            cipherMachine.init(Cipher.ENCRYPT_MODE,key);
+
+            // 5. Retrieve the Initialization Vector (IV). This is to avoid generating the same cipher text if we encrypt it again using the exact same key
+            byte[] iv = cipherMachine.getIV(); //the exact sale one is needed when decrypting. It's similar than salt
+            System.out.println("IV size: " + iv.length);
+            // 6. Encrypt the original file contents (Encryption finally happening)
+            byte[] encryptedData = cipherMachine.doFinal(data);
+
+            // 7. Save the encrypted data and IV into a new file
+
+            // 8. Display the key and successful encryption message
+            System.out.println("Here is your encryption key: " + encodedKey);
+
+        }catch (NoSuchAlgorithmException e) {
+            System.out.println("Error, encryption algorithm unavailable.");
+        }catch (IOException e) { //File is read here (in bytes) byte [] data = Files.readAllBytes(Path.of(name));
+            System.out.println("Error reading the file");
+        }catch(InvalidKeyException e){
+            System.out.println("Error, you used an invalid key");
+        }catch (NoSuchPaddingException e){
+            System.out.println("Error, encryption padding unavailable.");
+        }catch(IllegalBlockSizeException e){
+            System.out.println("Error, encryption block size unavailable.");
+        } catch (BadPaddingException e) {
+            System.out.println("Error, encryption padding unavailable.");
+        }
+
+    }
 
 
 
     /*Methods
      *
      * public static String decryptFile(){}
-     * public static String requestFilename(){}
-     * public static String generateKey(){}
      * */
 
 
