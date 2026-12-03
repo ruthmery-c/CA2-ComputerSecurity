@@ -5,10 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
-import java.util.InputMismatchException;
 import java.security.InvalidKeyException;
-import javax.crypto.IllegalBlockSizeException;
-import javax.crypto.BadPaddingException;
+import java.util.InputMismatchException;
 import java.util.Scanner;
 
 public class AES_Encryption {
