@@ -1,5 +1,8 @@
 import javax.crypto.KeyGenerator;
+import java.io.File;
+import java.io.IOException;
 import java.util.InputMismatchException;
+import java.io.FileNotFoundException;
 import java.util.Locale;
 import java.util.Scanner;
 
@@ -45,18 +48,32 @@ public class AES_Encryption {
     }
 
     //Getting filename
-    public static String requestFilename(Scanner input) {
+    public static String requestFilename(Scanner keyboard) {
         String filename="";
         boolean submenu = true;
-        System.out.println("Encryption mode initiated");
+
+        System.out.println("----Encryption mode initiated----");
+        /*// link File object with a file on disk
+                        File inputFile = new File(filename);
+                        //link Scanner object with the File
+                        Scanner input = new Scanner(inputFile);*/
             do {
                 try {
                     System.out.println("Please enter the file name or type EXIT to go back to main menu:");
-                    filename = input.nextLine();
+                    filename = keyboard.nextLine();
                     if(filename.equalsIgnoreCase("exit")){
                         submenu = false;
                     }else if(filename.isBlank()){
-                        throw new IllegalArgumentException("Filename cannot be blank"); //a blank is not an erorr for JAVA so exeption is handled manually
+                        throw new IllegalArgumentException("Filename cannot be blank ✖"); //a blank is not an erorr for JAVA so exeption is handled manually
+                    }else{
+                        // link File object with a file on disk
+                        File inputFile = new File(filename);
+                        if(!inputFile.exists()){
+                            throw new IllegalArgumentException("Sorry, this file does not exist.");
+                        }else{
+                            System.out.println("File was found!");
+                            submenu = false;
+                        }
                     }
                 }catch(IllegalArgumentException e){ //exception for blank
                     System.out.println(e.getMessage());
