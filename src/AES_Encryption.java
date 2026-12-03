@@ -66,10 +66,10 @@ public class AES_Encryption {
     }
 
 
-    public static void encryptFile(String name) {
+    //public static void encryptFile(String name) {}
 
 
-    }
+
     /*Methods
      *
      * public static String decryptFile(){}
