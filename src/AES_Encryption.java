@@ -29,13 +29,28 @@ public class AES_Encryption {
                         choice = 0;
                     } else {
                         //System.out.println("Here's your encryption key:");
+                        System.out.println("----Encryption mode initiated----");
                         System.out.println("Preparing \"" + filename + "\" for AES encryption...");
                         System.out.println();
                         encryptFile(filename);
                     }
-
                 } else if (choice == 2) {
-                    System.out.println("Decryption mode initiated");
+                    String filename = requestFilename(keyboard);
+                    if (filename.equalsIgnoreCase("exit")) {
+                        System.out.println("⬅ ⬅ ⬅ Returning to Main Menu");
+                        System.out.println();
+                        choice = 0;
+                    } else {
+                        System.out.println("----Decryption mode initiated----");
+                        System.out.println("Preparing \"" + filename + "\" for AES decryption...");
+                        System.out.println();
+                        String userKey = requestKey(keyboard);
+                        if(userKey.equalsIgnoreCase("exit")){
+                            System.out.println("⬅ ⬅ ⬅ Returning to Main Menu");
+                        }else{
+                            decryptFile(filename, userKey);
+                        }
+                    }
                 } else if (choice == 3) {
                     System.out.println("Exiting menu...");
                     System.out.println();
@@ -61,8 +76,6 @@ public class AES_Encryption {
     public static String requestFilename(Scanner keyboard) {
         String filename = "";
         boolean submenu = true;
-
-        System.out.println("----Encryption mode initiated----");
         do {
             try {
                 System.out.println("Please enter the file name or type EXIT to go back to main menu:");
@@ -102,13 +115,13 @@ public class AES_Encryption {
             String readableKey = Base64.getEncoder().encodeToString(key.getEncoded());
 
             // 3. Read the original file so stores its contents in bytes
-            byte [] data = Files.readAllBytes(Path.of(name));
+            byte[] data = Files.readAllBytes(Path.of(name));
             //System.out.println("Bytes read: " + data.length);
 
             // 4. Create the Cipher and initialize it for encryption
             //Important: this step lets Java now HOW to encrypt the data (but it's not executing anything yet)
             Cipher cipherMachine = Cipher.getInstance("AES/GCM/NoPadding"); //The class Cipher is what can actually perform the encryption
-            cipherMachine.init(Cipher.ENCRYPT_MODE,key);
+            cipherMachine.init(Cipher.ENCRYPT_MODE, key);
 
             // 5. Retrieve the Initialization Vector (IV). This is to avoid generating the same cipher text if we encrypt it again using the exact same key
             byte[] iv = cipherMachine.getIV(); //the exact sale one is needed when decrypting. It's similar than salt now in the variablee iv
@@ -137,15 +150,15 @@ public class AES_Encryption {
             System.out.println("Here is your encryption key: " + readableKey);
             System.out.println();
 
-        }catch (NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             System.out.println("Error, encryption algorithm unavailable.");
-        }catch (IOException e) { //File is read here (in bytes) byte [] data = Files.readAllBytes(Path.of(name));
+        } catch (IOException e) { //File is read here (in bytes) byte [] data = Files.readAllBytes(Path.of(name));
             System.out.println("Error reading or writing the file");
-        }catch(InvalidKeyException e){
+        } catch (InvalidKeyException e) {
             System.out.println("Error, you used an invalid key");
-        }catch (NoSuchPaddingException e){
+        } catch (NoSuchPaddingException e) {
             System.out.println("Error, encryption padding unavailable.");
-        }catch(IllegalBlockSizeException e){
+        } catch (IllegalBlockSizeException e) {
             System.out.println("Error, encryption block size unavailable.");
         } catch (BadPaddingException e) {
             System.out.println("Error, encryption padding unavailable.");
@@ -153,12 +166,35 @@ public class AES_Encryption {
 
     }
 
+    public static String requestKey(Scanner keyboard) {
+        String inputKey = "";
+        boolean submenu = true;
+        do {
+            try {
+                System.out.println("Please enter the your secret key or type EXIT to go back to main menu:");
+                inputKey = keyboard.nextLine();
+                if (inputKey.equalsIgnoreCase("exit")) {
+                    submenu = false;
+                } else if (inputKey.isBlank()) {
+                    throw new IllegalArgumentException("The key cannot be blank ✖"); //a blank is not an erorr for JAVA so exeption is handled manually
+                } else {
+                    // convert key
+                    byte[] keyBytes = Base64.getDecoder().decode(inputKey); // This just convert a key back to bytes but doesn't check if it's the right key
+                    submenu = false;
+                }
+            } catch (IllegalArgumentException e) { //exception for blank
+                System.out.println(e.getMessage());
+            }
+        } while (submenu);
+        return inputKey;
+    }
+
+    //Decrypting file
+    public static void decryptFile(String name, String key) {
+    System.out.println("Please enter your Key or type EXIT to go back to main menu:");
 
 
-    /*Methods
-     *
-     * public static String decryptFile(){}
-     * */
+    }
 
 
 }
