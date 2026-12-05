@@ -3,6 +3,7 @@ import java.util.Base64;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.security.InvalidKeyException;
@@ -95,9 +96,10 @@ public class AES_Encryption {
             KeyGenerator generator = KeyGenerator.getInstance("AES"); //gets a key designed for AES 1.1
             generator.init(256); //Key size of 256 bits 1.2
             SecretKey key = generator.generateKey(); //actual random key 1.3
+
             /*To display a legible key is necessary to use Base64*/
             // 2. Convert the key into readable text using Base64
-            String encodedKey = Base64.getEncoder().encodeToString(key.getEncoded());
+            String readableKey = Base64.getEncoder().encodeToString(key.getEncoded());
 
             // 3. Read the original file so stores its contents in bytes
             byte [] data = Files.readAllBytes(Path.of(name));
@@ -109,15 +111,22 @@ public class AES_Encryption {
             cipherMachine.init(Cipher.ENCRYPT_MODE,key);
 
             // 5. Retrieve the Initialization Vector (IV). This is to avoid generating the same cipher text if we encrypt it again using the exact same key
-            byte[] iv = cipherMachine.getIV(); //the exact sale one is needed when decrypting. It's similar than salt
+            byte[] iv = cipherMachine.getIV(); //the exact sale one is needed when decrypting. It's similar than salt now in the variablee iv
             System.out.println("IV size: " + iv.length);
+
             // 6. Encrypt the original file contents (Encryption finally happening)
             byte[] encryptedData = cipherMachine.doFinal(data);
 
             // 7. Save the encrypted data and IV into a new file
+            //Writing into a file
+            String readableEncrypt = Base64.getEncoder().encodeToString(data); //converts the message into Base64 and saves it into a variable
+            String readableIV = Base64.getEncoder().encodeToString(iv); // converts the IV into Base64 and saves it into a variable
+            String fileContentEncrypted = readableIV + "\n" + readableEncrypt;
+
+
 
             // 8. Display the key and successful encryption message
-            System.out.println("Here is your encryption key: " + encodedKey);
+            System.out.println("Here is your encryption key: " + readableKey);
 
         }catch (NoSuchAlgorithmException e) {
             System.out.println("Error, encryption algorithm unavailable.");
