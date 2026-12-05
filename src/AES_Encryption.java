@@ -3,12 +3,14 @@ import java.util.Base64;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.io.FileWriter;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.security.InvalidKeyException;
 import java.util.InputMismatchException;
 import java.util.Scanner;
+import javax.crypto.spec.GCMParameterSpec;
+import java.security.InvalidAlgorithmParameterException;
 
 public class AES_Encryption {
     public static void main(String[] args) {
@@ -44,12 +46,19 @@ public class AES_Encryption {
                         System.out.println("----Decryption mode initiated----");
                         System.out.println("Preparing \"" + filename + "\" for AES decryption...");
                         System.out.println();
-                        String userKey = requestKey(keyboard);
-                        if(userKey.equalsIgnoreCase("exit")){
-                            System.out.println("⬅ ⬅ ⬅ Returning to Main Menu");
-                        }else{
-                            decryptFile(filename, userKey);
-                        }
+                        boolean submenu = true;
+
+                        do {
+                            String userKey = requestKey(keyboard);
+
+                            if (userKey.equalsIgnoreCase("exit")) {
+                                System.out.println("⬅ ⬅ ⬅ Returning to Main Menu");
+                                submenu = false;
+                            } else {
+                                    decryptFile(filename, userKey);
+                                    submenu = false;
+                            }
+                        } while (submenu);
                     }
                 } else if (choice == 3) {
                     System.out.println("Exiting menu...");
@@ -132,7 +141,7 @@ public class AES_Encryption {
 
             // 7. Save the encrypted data and IV into a new file
             //Preparing the information
-            String readableEncrypt = Base64.getEncoder().encodeToString(data); //converts the message into Base64 and saves it into a variable
+            String readableEncrypt = Base64.getEncoder().encodeToString(encryptedData); //converts the message into Base64 and saves it into a variable
             String readableIV = Base64.getEncoder().encodeToString(iv); // converts the IV into Base64 and saves it into a variable
             String fileContentEncrypted = readableIV + "\n" + readableEncrypt;
             //How to find the file destination
@@ -191,9 +200,55 @@ public class AES_Encryption {
 
     //Decrypting file
     public static void decryptFile(String name, String key) {
-    System.out.println("Please enter your Key or type EXIT to go back to main menu:");
+        try {
+            // 1. Recover the original AES key
+            byte[] userKey = Base64.getDecoder().decode(key); // key that the user gave
+            SecretKey originalKey = new SecretKeySpec(userKey, "AES"); //converts the bytes
 
+            // 2. Read the encrypted file
+            String fileContent = Files.readString(Path.of(name));
+            String[] parts = fileContent.split("\n");
+            if (parts.length != 2) {
+                System.out.println("Invalid encrypted file."); //making sure a file has the 2 lines when encrypted
+                return;
+            }
 
+            // 3. Recover by reversing the encryption data
+            byte[] iv = Base64.getDecoder().decode(parts[0]); //iv is in the first line
+            byte[] encryptedData = Base64.getDecoder().decode(parts[1]); //the actual message is in the second line
+
+            // 4. Create and initialise the Cipher
+            Cipher cipherMachine = Cipher.getInstance("AES/GCM/NoPadding");
+            cipherMachine.init(Cipher.DECRYPT_MODE, originalKey, new GCMParameterSpec(128, iv));  //Needs GCMP so the iv is accepted
+
+            // 5. Decrypt the file
+            byte[] decryptedData = cipherMachine.doFinal(encryptedData);
+
+            // 6. Save the decrypted file
+            String decryptedFilename =  name + ".dec";
+            Path outputPath = Path.of(decryptedFilename);
+            Files.write(outputPath, decryptedData);
+
+            // 7. Display successful decryption message
+            System.out.println(".\n.\n.");
+            System.out.println("File successfully decrypted!");
+            System.out.println("Decrypted file: " + decryptedFilename);
+
+        } catch (NoSuchAlgorithmException e) {
+            System.out.println("Error, decryption algorithm unavailable.");
+        } catch (IOException e) {
+            System.out.println("Error reading or writing the file.");
+        } catch (InvalidKeyException e) {
+            System.out.println("Error, you used an invalid key.");
+        } catch (NoSuchPaddingException e) {
+            System.out.println("Error, decryption padding unavailable.");
+        } catch (IllegalBlockSizeException e) {
+            System.out.println("Error, invalid decryption block size.");
+        } catch (BadPaddingException e) {
+            System.out.println("Error, incorrect key or damaged file.");
+        } catch (InvalidAlgorithmParameterException e) {
+            System.out.println("Error, invalid IV.");
+        }
     }
 
 
