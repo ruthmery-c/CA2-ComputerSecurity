@@ -103,7 +103,7 @@ public class AES_Encryption {
 
             // 3. Read the original file so stores its contents in bytes
             byte [] data = Files.readAllBytes(Path.of(name));
-            System.out.println("Bytes read: " + data.length);
+            //System.out.println("Bytes read: " + data.length);
 
             // 4. Create the Cipher and initialize it for encryption
             //Important: this step lets Java now HOW to encrypt the data (but it's not executing anything yet)
@@ -112,26 +112,35 @@ public class AES_Encryption {
 
             // 5. Retrieve the Initialization Vector (IV). This is to avoid generating the same cipher text if we encrypt it again using the exact same key
             byte[] iv = cipherMachine.getIV(); //the exact sale one is needed when decrypting. It's similar than salt now in the variablee iv
-            System.out.println("IV size: " + iv.length);
+            //System.out.println("IV size: " + iv.length);
 
             // 6. Encrypt the original file contents (Encryption finally happening)
             byte[] encryptedData = cipherMachine.doFinal(data);
 
             // 7. Save the encrypted data and IV into a new file
-            //Writing into a file
+            //Preparing the information
             String readableEncrypt = Base64.getEncoder().encodeToString(data); //converts the message into Base64 and saves it into a variable
             String readableIV = Base64.getEncoder().encodeToString(iv); // converts the IV into Base64 and saves it into a variable
             String fileContentEncrypted = readableIV + "\n" + readableEncrypt;
-
-
+            //How to find the file destination
+            String encryptedFilename = name + ".enc"; // name into a String variable
+            Path outputPath = Path.of(encryptedFilename); //to find where the destination is located
+            //Writing into a file
+            Files.writeString(outputPath, fileContentEncrypted);
 
             // 8. Display the key and successful encryption message
+            System.out.println(".\n.\n.");
+            System.out.println("File successfully encrypted!");
+            System.out.println("Encrypted file: " + encryptedFilename);
+            System.out.println();
+            System.out.println("⬇︎⬇︎⬇︎");
             System.out.println("Here is your encryption key: " + readableKey);
+            System.out.println();
 
         }catch (NoSuchAlgorithmException e) {
             System.out.println("Error, encryption algorithm unavailable.");
         }catch (IOException e) { //File is read here (in bytes) byte [] data = Files.readAllBytes(Path.of(name));
-            System.out.println("Error reading the file");
+            System.out.println("Error reading or writing the file");
         }catch(InvalidKeyException e){
             System.out.println("Error, you used an invalid key");
         }catch (NoSuchPaddingException e){
